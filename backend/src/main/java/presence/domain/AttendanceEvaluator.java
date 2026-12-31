@@ -5,6 +5,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
 
 // compara lo que tocaba trabajar con lo que se ha fichado
 public class AttendanceEvaluator {
@@ -30,6 +32,29 @@ public class AttendanceEvaluator {
 
         return new DayReport(day, dayStatus(day, shifts, ofTheDay, incidents, now), shifts, ofTheDay,
                 List.copyOf(incidents));
+    }
+
+    public PresenceStatus statusAt(Instant now) {
+        Optional<WorkInterval> open = intervals.isEmpty() ? Optional.empty()
+                : Optional.of(intervals.getLast()).filter(WorkInterval::isOpen);
+        if (open.isPresent())
+            return open.get().hasExpiredAt(now) ? PresenceStatus.PENDING_EXIT : PresenceStatus.PRESENT;
+
+        // el último turno que ya ha empezado, que puede ser la noche de ayer si aún no ha acabado
+        LocalDate today = calendar.dayOf(now);
+        return Stream.of(today.minusDays(1), today)
+                .flatMap(day -> calendar.shiftsOn(day).stream())
+                .filter(shift -> !shift.start().isAfter(now))
+                .filter(shift -> shift.day().equals(today) || shift.isRunningAt(now))
+                .reduce((previous, next) -> next)
+                .filter(shift -> covering(shift).isEmpty())
+                .map(shift -> missedStatus(shift, now))
+                .orElse(PresenceStatus.OUT);
+    }
+
+    private PresenceStatus missedStatus(Shift shift, Instant now) {
+        if (!shift.isRunningAt(now)) return PresenceStatus.ABSENT;
+        return now.isAfter(shift.start().plus(shift.tolerance())) ? PresenceStatus.LATE : PresenceStatus.OUT;
     }
 
     private List<Incident> incidentsIn(Shift shift, Instant now) {

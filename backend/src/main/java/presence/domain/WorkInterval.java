@@ -20,6 +20,13 @@ public record WorkInterval(LocalDate day, Instant start, Instant end, Instant ex
         return isOpen() && !now.isBefore(expiresAt);
     }
 
+    // si falta la salida, solo se tiene en cuenta para los turnos de su día
+    public boolean covers(Shift shift) {
+        if (isOpen() && !shift.day().equals(day)) return false;
+        Instant until = isOpen() ? expiresAt : end;
+        return start.isBefore(shift.end()) && until.isAfter(shift.start());
+    }
+
     public Duration worked() {
         return isOpen() ? Duration.ZERO : Duration.between(start, end);
     }

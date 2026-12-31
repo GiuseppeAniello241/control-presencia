@@ -1,6 +1,7 @@
 package presence.domain;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Comparator;
@@ -10,6 +11,8 @@ import java.util.stream.Stream;
 
 // junta el horario, las excepciones y las guardias de una persona para saber qué le toca cada día
 public class WorkCalendar {
+
+    private static final Duration EARLY_ENTRY = Duration.ofHours(4);
 
     private final Person person;
     private final List<Assignment> assignments;
@@ -38,6 +41,23 @@ public class WorkCalendar {
     public boolean hasScheduleOn(LocalDate date) {
         return exceptionOn(date).isPresent() || assignmentOn(date).isPresent()
                 || guards.stream().anyMatch(guard -> guard.date().equals(date));
+    }
+
+    // el turno al que corresponde una entrada: el que está en marcha o, si no hay, el próximo que empiece pronto
+    public Optional<Shift> shiftFor(Instant entry) {
+        LocalDate day = dayOf(entry);
+        List<Shift> nearby = Stream.of(day.minusDays(1), day, day.plusDays(1))
+                .flatMap(date -> shiftsOn(date).stream())
+                .toList();
+        return nearby.stream().filter(shift -> shift.isRunningAt(entry)).findFirst()
+                .or(() -> nearby.stream()
+                        .filter(shift -> shift.start().isAfter(entry))
+                        .filter(shift -> !shift.start().isAfter(entry.plus(EARLY_ENTRY)))
+                        .findFirst());
+    }
+
+    public LocalDate dayOf(Instant instant) {
+        return instant.atZone(zone).toLocalDate();
     }
 
     public ZoneId zone() {

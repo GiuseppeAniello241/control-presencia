@@ -1,0 +1,3 @@
+# el script de Linux y Mac no funciona con saltos de línea de Windows
+mvnw text eol=lf
+mvnw.cmd text eol=crlf

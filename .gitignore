@@ -1,0 +1,27 @@
+# Compilación
+target/
+/out/
+/backend/out/
+/frontend/out/
+build/
+bin/
+*.class
+*.jar
+*.war
+*.zip
+*.exe
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Base de datos local
+data/
+*.db
+
+# Otros
+*.log
+.DS_Store
+Thumbs.db

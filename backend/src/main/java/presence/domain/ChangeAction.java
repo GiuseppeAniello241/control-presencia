@@ -1,0 +1,5 @@
+package presence.domain;
+
+public enum ChangeAction {
+    PUNCH, CORRECTION, JUSTIFICATION, DECISION, PERSON, GROUP, SCHEDULE, ASSIGNMENT, GUARD, EXCEPTION
+}
